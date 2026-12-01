@@ -61,6 +61,52 @@ scripts/fix_quiz_only.py  补测
 assets/courses.example.json     课程清单模板
 ```
 
+## 其他人怎么用（从 GitHub 安装）
+
+仓库当前是公开的；open.workbuddy 版本因基础安全检测驳回，尚未上架，只能从 GitHub 获取。
+流程：安装 → 本人登录 → 取课程 GUID 写清单 → 批量学习 → 平台权威校验。
+
+### 1. 安装
+
+```bash
+# 装成 WorkBuddy 技能：目录名保持 amac-auto-learn，SKILL.md 必须在根目录
+git clone https://github.com/godsonhyl/amac-auto-learn.git ~/.workbuddy/skills/amac-auto-learn
+
+cd ~/.workbuddy/skills/amac-auto-learn
+pip install -r requirements.txt
+playwright install chromium
+```
+
+浏览器用系统 Chrome；路径探测不到时用 `AMAC_CHROME` 环境变量指定。装完刷新或重启 WorkBuddy，技能列表里应出现「AMAC 培训自动学习」。
+
+### 2. 两种调用方式
+
+**在 WorkBuddy 里直接说**：例如「帮我自动学完 AMAC 待学课程」「补做这门课的单元测验」「核对一下这些课算不算学完」。SKILL.md 已覆盖这些触发词，会按标准流程走。
+
+**直接跑脚本**（第一次建议用这个，过程更透明）：
+
+```bash
+python scripts/amac_sms_login.py --state amac_state.json          # 本人填手机号+验证码，滑块自动过
+python scripts/list_courses.py --state amac_state.json            # 取课程 GUID
+cp assets/courses.example.json courses.json                       # 填 guid / name / hours
+python scripts/batch_learn.py --courses courses.json --state amac_state.json --speed 3.0 > batch.log 2>&1
+python scripts/check_all.py --courses courses.json                # 以平台章节状态为准核对学时
+```
+
+补测单课：`python scripts/fix_quiz_only.py <GUID> amac_state.json`
+校验单课：`python scripts/verify_one.py <GUID> amac_state.json`（输出首词必须是 `COMPLETE`；`INCOMPLETE` 含 `COMPLETE` 子串，不能用包含判断）
+
+### 3. 必须交代给使用者的约束
+
+- **会话不共享**：`amac_state.json`、`courses.json`、`*.log` 含个人账号与课程信息，每人自己登录生成，不要提交或转发。仓库已带 `.gitignore` 忽略这些文件。
+- **只用于本人账号的本人课程**，不要替别人刷课或代考；所在机构对自动化学习的要求请自行确认。
+- **倍速风险**：平台 UI 官方上限 2.0x，脚本默认 3.0x 属超出档位用法，异常时自动降回 2.0x；实测学时照常累计，但风险自负。
+- **耗时预期**：按 **40~45 分钟/学时** 规划，不是 20 分钟；运行中不要开另一个 Chrome 抢焦点，视频会暂停。
+- **片尾不要 reload**：会让播放器 iframe 失效、整章白跑；脚本在片尾是 300 秒纯轮询，不要改。
+- **进度汇报只读日志**（`batch.log` + 最新 `course_*.log`），批量运行中不要启动新的 headless 校验脚本抢焦点。
+
+改代码前先读 `references/technical-notes.md`，里面是平台接口、播放器机制、章节状态判定与测验定位的实测结论。
+
 ## 三条最容易踩的坑
 
 1. **片尾绝不 reload**。reload 会让播放器 iframe 句柄失效，触发「播放器不可用」，
@@ -76,5 +122,5 @@ assets/courses.example.json     课程清单模板
 MIT，见 [LICENSE.txt](LICENSE.txt)。
 
 > 仓库里请勿提交 `amac_state.json` / `courses.json` / `*.log` / `__pycache__/`
-> —— 这些含账号会话与个人课程信息。打包发布时平台不接受无扩展名文件，
-> 因此本仓库未放 `.gitignore`，克隆后请自行补上。
+> —— 这些含账号会话与个人课程信息。仓库已带 `.gitignore` 忽略它们；
+> 如果自己另建目录运行，记得补上同样的忽略规则。
