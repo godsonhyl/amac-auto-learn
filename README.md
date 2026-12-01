@@ -59,7 +59,7 @@ scripts/fix_quiz_only.py  补测
 assets/courses.example.json     课程清单模板
 ```
 
-## 其他人怎么用（从 GitHub 安装）
+## 从 GitHub 安装与使用
 
 仓库当前是公开的；open.workbuddy 版本因基础安全检测驳回，尚未上架，只能从 GitHub 获取。
 流程：安装 → 本人登录 → 取课程 GUID 写清单 → 批量学习 → 平台权威校验。
