@@ -25,15 +25,16 @@ playwright install chromium
 # 1. 登录（弹出浏览器，你填手机号+验证码，滑块脚本自动过）
 python scripts/amac_sms_login.py --state amac_state.json
 
-# 2. 从「我的课程」自动抓未完成课程（前提：先把要学的加入我的课程）
-python scripts/list_courses.py --state amac_state.json --out courses.json
+# 2. 批量学（--auto 自动从「我的课程」抓「未学习」「学习中」的课程并写入 courses.json）
+#    前提：先把要学的课加入「我的课程」
+python scripts/batch_learn.py --auto --state amac_state.json --speed 3.0 > batch.log 2>&1
 
-# 3. 批量学（也可加 --auto，让批量器自己抓清单）
-python scripts/batch_learn.py --courses courses.json --speed 3.0 > batch.log 2>&1
-
-# 4. 核对
+# 3. 核对
 python scripts/check_all.py --courses courses.json
 ```
+
+想先确认会抓到哪些课，可单独运行 `python scripts/list_courses.py --state amac_state.json --out courses.json`
+查看或手工调整清单；之后去掉 `--auto` 用 `--courses courses.json` 启动即可。
 
 补做测验（headless，不影响前台播放）：
 
@@ -62,7 +63,7 @@ assets/courses.example.json     课程清单模板
 ## 从 GitHub 安装与使用
 
 仓库当前是公开的；open.workbuddy 版本因基础安全检测驳回，尚未上架，只能从 GitHub 获取。
-流程：安装 → 本人登录 → 取课程 GUID 写清单 → 批量学习 → 平台权威校验。
+流程：安装 → 把要学的课加入「我的课程」→ 本人登录 → 自动抓取未完成课程 → 批量学习 → 平台权威校验。
 
 > **兼容性说明**：本技能仅在 WorkBuddy 中完成验证。若在其他 Agent 中使用，遇到脚本或流程问题，
 > 请直接让该 Agent 结合报错信息与 `references/technical-notes.md` 自行排查解决。
