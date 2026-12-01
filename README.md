@@ -64,6 +64,9 @@ assets/courses.example.json     课程清单模板
 仓库当前是公开的；open.workbuddy 版本因基础安全检测驳回，尚未上架，只能从 GitHub 获取。
 流程：安装 → 本人登录 → 取课程 GUID 写清单 → 批量学习 → 平台权威校验。
 
+> **兼容性说明**：本技能仅在 WorkBuddy 中完成验证。若在其他 Agent 中使用，遇到脚本或流程问题，
+> 请直接让该 Agent 结合报错信息与 `references/technical-notes.md` 自行排查解决。
+
 ### 1. 安装
 
 ```bash
