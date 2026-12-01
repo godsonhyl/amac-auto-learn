@@ -25,16 +25,13 @@ playwright install chromium
 # 1. 登录（弹出浏览器，你填手机号+验证码，滑块脚本自动过）
 python scripts/amac_sms_login.py --state amac_state.json
 
-# 2. 拿课程 GUID
-python scripts/list_courses.py --state amac_state.json
+# 2. 从「我的课程」自动抓未完成课程（前提：先把要学的加入我的课程）
+python scripts/list_courses.py --state amac_state.json --out courses.json
 
-# 3. 写课程清单（参考 assets/courses.example.json）
-cp assets/courses.example.json courses.json
-
-# 4. 批量学
+# 3. 批量学（也可加 --auto，让批量器自己抓清单）
 python scripts/batch_learn.py --courses courses.json --speed 3.0 > batch.log 2>&1
 
-# 5. 核对
+# 4. 核对
 python scripts/check_all.py --courses courses.json
 ```
 
@@ -52,7 +49,8 @@ Chrome 路径可用 `AMAC_CHROME` 环境变量覆盖，未设置时自动探测 
 SKILL.md                  技能说明与流程
 references/technical-notes.md   平台机制与踩坑记录（改代码前必读）
 scripts/amac_study.py     核心引擎：播放、倍速、防挂机、测验
-scripts/batch_learn.py    批量调度
+scripts/batch_learn.py    批量调度（--auto 自动抓未完成课程）
+scripts/list_courses.py   从我的课程抓未完成 GUID/名称/学时
 scripts/verify_one.py     单课权威校验
 scripts/check_all.py      批量巡检 + 学时汇总
 scripts/amac_sms_login.py 短信登录 + 滑块求解
@@ -87,8 +85,7 @@ playwright install chromium
 
 ```bash
 python scripts/amac_sms_login.py --state amac_state.json          # 本人填手机号+验证码，滑块自动过
-python scripts/list_courses.py --state amac_state.json            # 取课程 GUID
-cp assets/courses.example.json courses.json                       # 填 guid / name / hours
+python scripts/list_courses.py --state amac_state.json --out courses.json  # 抓未学习+学习中
 python scripts/batch_learn.py --courses courses.json --state amac_state.json --speed 3.0 > batch.log 2>&1
 python scripts/check_all.py --courses courses.json                # 以平台章节状态为准核对学时
 ```
@@ -98,6 +95,7 @@ python scripts/check_all.py --courses courses.json                # 以平台章
 
 ### 3. 必须交代给使用者的约束
 
+- **先加入我的课程**：自动抓取只认平台「我的课程」里的「未学习」「学习中」，没加入的课不会被发现；`--include-done` 才连已完成一起列。
 - **会话不共享**：`amac_state.json`、`courses.json`、`*.log` 含个人账号与课程信息，每人自己登录生成，不要提交或转发。仓库已带 `.gitignore` 忽略这些文件。
 - **只用于本人账号的本人课程**，不要替别人刷课或代考；所在机构对自动化学习的要求请自行确认。
 - **倍速风险**：平台 UI 官方上限 2.0x，脚本默认 3.0x 属超出档位用法，异常时自动降回 2.0x；实测学时照常累计，但风险自负。

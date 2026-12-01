@@ -85,7 +85,22 @@ def main():
     ap.add_argument("--only", default=None, help="只跑 GUID 包含该字符串的课程")
     ap.add_argument("--max-retry", type=int, default=2)
     ap.add_argument("--no-skip-done", action="store_true", help="不跳过已完成课程")
+    ap.add_argument("--auto", action="store_true",
+                    help="自动从「我的课程」抓取未完成课程，写入 --courses 后开跑")
     a = ap.parse_args()
+
+    if a.auto:
+        from list_courses import fetch_courses, write_courses
+        try:
+            cs, _ = fetch_courses(a.state)
+        except Exception as e:
+            log(f"自动抓取课程失败：{e}")
+            return 2
+        if not cs:
+            log("「我的课程」里没有未完成课程；请先把要学的课程加入我的课程")
+            return 0
+        write_courses(cs, a.courses)
+        log(f"自动抓取到 {len(cs)} 门未完成课程，已写入 {a.courses}")
 
     if not os.path.exists(a.courses):
         log(f"课程清单不存在: {a.courses}")

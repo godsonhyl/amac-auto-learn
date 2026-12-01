@@ -65,6 +65,18 @@
 - 不要在 `amac_study` 主循环里死磕测验：40 轮 × 6 分钟 ≈ 4 小时纯空转。主循环给单个测验
   3 次机会，不过就交回，改用 `fix_quiz_only.py`（headless，不抢前台焦点）。
 
+## 我的课程自动抓取
+
+- `list_courses.py` 只抓「未学习」「学习中」两个标签，默认输出到 `courses.json`；
+  `--include-done` 才包含已完成。前提是用户先把要学的课加入「我的课程」。
+- 会话判定必须先 `fetch('/index/check-bar')` 看 `isLogin`；失效（0）时 `/my` 会 302 到
+  `/error/offline`，此时页面里没有课程卡片，直接报「请重新登录」比空清单更省事。
+- 卡片解析优先级：链接/`outerHTML` 里的 `courseGuid=` 或 `/learn/<GUID>` → 名称取
+  `.course-name/.name/h3/h4/.title/a` → 学时取文本里的 `N 学时`。
+  DOM 没抓到但请求里出现过的 GUID 会补占位记录（名称为 GUID 前 8 位，学时 0）。
+- `batch_learn.py --auto` 会先抓清单再开跑；抓不到课程时直接结束，不会误跑旧清单。
+- 地址栏 URL、cookie 名字都不可靠；`courseGuid` 与 `/learn/` 两种形式都要兼容。
+
 ## 批量调度
 
 - 每门课在独立子进程运行，失败不污染主进程；平台已有进度会自动断点续播。

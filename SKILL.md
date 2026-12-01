@@ -31,6 +31,7 @@ description_en: "Automates the AMAC (Asset Management Association of China) e-tr
 ## 何时使用
 
 - 用户要求"自动学习 AMAC 课程""把待学课程全部学完""批量刷学时"。
+- 用户要求"从我的课程抓未完成的课""不用手写 GUID"——前提是课程已加入我的课程。
 - 用户给出 `peixun.amac.org.cn/learn/<GUID>` 链接并要求批量处理。
 - 用户要求补做单元测验，或查询课程是否通过平台校验、统计已学学时。
 
@@ -54,14 +55,19 @@ python amac_sms_login.py --state amac_state.json
 用户输入短信验证码并登录后，脚本把会话保存为 `amac_state.json`。
 脚本不接触、不保存手机号和验证码。
 
-### 2. 生成课程清单
+### 2. 自动生成课程清单（推荐）
+
+**前提：用户已经在平台把要学的课程加入「我的课程」。** 脚本只抓「未学习」+
+「学习中」两个标签，已完成的不进清单；GUID、名称、学时从页面卡片解析，
+DOM 抓不到时用页面请求里的 `courseGuid` 兜底。
 
 ```bash
-python list_courses.py --state amac_state.json
+python list_courses.py --state amac_state.json --out courses.json
+# 或让批量器自己抓：python batch_learn.py --auto --state amac_state.json
 ```
 
-从输出中取得每门课的 GUID（`courseGuid=` 与 `/learn/<GUID>` 两种形式都会打印）。
-复制 `assets/courses.example.json` 为 `courses.json`，按以下格式填写：
+会话失效时脚本会明确报 `isLogin=0`，先重新跑 `amac_sms_login.py`，不要拿别人的 state。
+只在确实需要手工时，才复制 `assets/courses.example.json` 自行填写：
 
 ```json
 [
