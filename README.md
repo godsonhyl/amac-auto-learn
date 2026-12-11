@@ -111,8 +111,8 @@ python scripts/check_all.py --courses courses.json
 
 ## 本地实测结果
 
-以下为 2026-11-30 ~ 12-01 在本机账号上的实际运行结果，仅用于说明技能的能力边界，
-不代表其他账号或环境下的效果。数据来自 `batch.log`、`course_*.log`、`fix_quiz5.log` 与 `batch_result.json`。
+以下为 2026-11-30 ~ 12-11 在本机账号上的实际运行结果，仅用于说明技能的能力边界，
+不代表其他账号或环境下的效果。数据来自 `batch.log`、`batch_new.log`、`course_*.log`、`fix_quiz5.log` 与 `batch_result.json`。
 
 | 课程 | 学时 | 章节/测验 | 最终校验 |
 | --- | ---: | ---: | --- |
@@ -123,10 +123,16 @@ python scripts/check_all.py --courses courses.json
 | 不断巩固拓展经济稳中向好势头，实现“十五五”良好开局 | 2.5 | 4/4 | COMPLETE |
 | 《公开募集证券投资基金主题投资风格管理指引》解读 | 2.5 | 3/3 | COMPLETE |
 | 国际REITs市场概览 | 6.0 | 13/13 | COMPLETE |
-| **合计** | **16.0** | **32/32** | **全部完成** |
+| 《推动公募基金高质量发展行动方案》解读 | 1.0 | 2/2 | COMPLETE |
+| **合计** | **17.0** | **34/34** | **全部完成** |
 
 其中「不断巩固拓展经济稳中向好势头」首轮遗留 1 个未通过的单元测验，
-用 `fix_quiz_only.py` 补测后通过；`batch_result.json` 中 7 门均为 `ok=true`。
+用 `fix_quiz_only.py` 补测后通过；首批 7 门在 `batch_result.json` 中均为 `ok=true`。
+
+「《推动公募基金高质量发展行动方案》解读」（12-11 补学）曾触发一个典型坑点：视频播完后平台后端已标记
+`isFinish=2`（完成），但该课程页面 DOM 的章节 class 始终停在 `noLearnDone`，reload 也不刷新，
+导致脚本一度反复重播。完成判定改为以平台 API `isFinish` 为权威后一次通过，
+详见 `references/technical-notes.md`。
 
 ## 目录
 
