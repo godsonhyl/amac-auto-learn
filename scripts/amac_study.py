@@ -105,13 +105,52 @@ class AmacLearner:
         return False
 
     # ---------- 章节管理 ----------
+    _finish_map_cache = None
+    _finish_map_ts = 0
+
+    def _api_finish_map(self, force=False):
+        """从平台 API 读取章节完成状态 {res_id: isFinish}，权威来源。
+
+        实测某些课程页面 DOM 的 learnDone/noLearnDone 有滞后 bug：
+        视频已 isFinish=2（studySecond 达标）但 DOM 仍是 noLearnDone，
+        且 reload 也不更新。此时必须以 API 的 isFinish 为准，否则会无限重学。
+        """
+        now = time.time()
+        if (not force and self._finish_map_cache is not None
+                and now - self._finish_map_ts < 15):
+            return self._finish_map_cache
+        result = {}
+        try:
+            import amac_browser_api as BA
+            info = self.page.evaluate("""() => {
+                const m = window.mtsControll || {};
+                const i = m._initInfo || {};
+                return {sid: i.studentId, guid: i.courseGuid};
+            }""")
+            guid = info.get("guid") or ""
+            if not guid:
+                mm = re.search(r"/learn/([0-9A-Fa-f-]{36})", self.page.url or "")
+                guid = mm.group(1) if mm else ""
+            sid = info.get("sid")
+            if sid and guid:
+                chs, _ = BA.course_structure(self.page, guid, sid)
+                for c in chs:
+                    # isFinish: 0/1=未完成, 2=完成（平台实测口径）
+                    result[str(c["id"])] = int(c.get("isFinish") or 0) >= 2
+        except Exception as e:
+            log("  [api] 读取章节状态失败:", e)
+        self._finish_map_cache = result
+        self._finish_map_ts = now
+        return result
+
     def chapters(self):
-        """读取当前课程的所有章节"""
+        """读取当前课程的所有章节（完成状态以平台 API isFinish 为准）"""
         out = []
         try:
             els = self.page.query_selector_all("[data-jhx-res]")
         except Exception:
             return out
+        finish_map = self._api_finish_map(force=True)
         for el in els:
             try:
                 res = el.get_attribute("data-jhx-res")
@@ -120,8 +159,10 @@ class AmacLearner:
                 sec = el.get_attribute("data-jhx-sec")
                 cls = el.get_attribute("class") or ""
                 name = (el.inner_text() or "").strip().replace("\n", " ")[:40]
-                # 权威判定: class 含 noLearnDone => 未完成；含 learnDone => 已完成
-                if "noLearnDone" in cls:
+                # 平台 API 优先（权威），DOM class 兜底
+                if str(res) in finish_map:
+                    done = finish_map[str(res)]
+                elif "noLearnDone" in cls:
                     done = False
                 elif "learnDone" in cls:
                     done = True
@@ -423,7 +464,10 @@ class AmacLearner:
         return False
 
     def _chapter_done(self, ch):
-        """检查章节 DOM 状态是否已变为已完成"""
+        """检查章节是否完成：平台 API isFinish 优先，DOM class 兜底"""
+        fm = self._api_finish_map()
+        if str(ch.res_id) in fm:
+            return fm[str(ch.res_id)]
         try:
             el = self.page.query_selector(f'[data-jhx-res="{ch.res_id}"]')
             if not el:

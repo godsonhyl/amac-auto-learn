@@ -3,8 +3,9 @@
 用法: python verify_one.py <GUID> [state_file]
 退出码: 0 = 全部完成, 1 = 有未完成章节, 2 = 参数或会话异常
 
-判定口径只有一个：平台章节节点的 class 同时满足
-「含 learnDone」且「不含 noLearnDone」。不读日志、不看播放器状态。
+判定口径：优先读平台 API 的 isFinish（权威；DOM class 有滞后 bug），
+API 不可用时才回退到 DOM class（含 learnDone 且不含 noLearnDone）。
+不读日志、不看播放器状态。
 """
 import json
 import os
@@ -44,6 +45,20 @@ def main():
                 pg = ctx.pages[0] if ctx.pages else ctx.new_page()
                 pg.goto(f"{BASE}/learn/{guid}", wait_until="domcontentloaded", timeout=60000)
                 pg.wait_for_timeout(3500)
+                # 平台 API 的 isFinish 是权威判定（DOM class 有滞后 bug）
+                import amac_browser_api as BA
+                finish_map = {}
+                try:
+                    sid = pg.evaluate(
+                        "() => (window.mtsControll && window.mtsControll._initInfo || {}).studentId || null")
+                    if sid:
+                        chs, _ = BA.course_structure(pg, guid, sid)
+                        for c in chs:
+                            # isFinish: 0/1=未完成, 2=完成（平台实测口径）
+                            finish_map[str(c["id"])] = int(c.get("isFinish") or 0) >= 2
+                except Exception:
+                    pass
+
                 items = pg.query_selector_all("[data-jhx-res]")
                 total = 0
                 done = 0
@@ -51,9 +66,13 @@ def main():
                 for el in items:
                     a = el.evaluate(
                         "e=>Object.fromEntries([...e.attributes].map(a=>[a.name,a.value]))")
+                    res = a.get("data-jhx-res") or ""
                     cls = a.get("class") or ""
                     t = (el.inner_text() or "").strip().replace("\n", " ")[:30]
-                    d = ("learnDone" in cls) and ("noLearnDone" not in cls)
+                    if res in finish_map:
+                        d = finish_map[res]
+                    else:
+                        d = ("learnDone" in cls) and ("noLearnDone" not in cls)
                     total += 1
                     done += 1 if d else 0
                     detail.append(("OK" if d else "--") + t)

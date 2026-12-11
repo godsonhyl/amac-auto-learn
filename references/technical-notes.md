@@ -22,7 +22,11 @@
 ## 播放器与进度上报
 
 - 章节节点：`[data-jhx-res]`；`data-jhx-type=1` 是视频，`3`/`4` 是测验。
-- 状态类：`noLearnDone` 未完成，`learnDone` 已完成。判定必须严格同时检查 `learnDone in cls and noLearnDone not in cls`。
+- **完成判定以平台 API 的 `isFinish` 为权威**（`BA.course_structure`）：`0`/`1`=未完成，`2`=完成。
+  - **关键坑点**：部分课程页面 DOM 的 `noLearnDone`/`learnDone` class 有 bug——视频
+    已看完（`isFinish=2`、`studySecond=duration`）却始终显示 `noLearnDone`，且 reload 也不刷新。
+    若只读 DOM class 会无限重学（表现为「学完一章又从头播」）。因此 `chapters()` 和
+    `_chapter_done()` 都改为 API 优先、DOM 仅兜底。`verify_one.py` 同样以 API 为准。
 - 进度由平台 `sync-time` 上报，周期约 62 秒；DOM 状态更新滞后于服务端。
 - **片尾绝不 reload**。这是本流程唯一的致命点，累计浪费过 70 分钟：
   - reload 会让播放器 iframe 句柄失效，随后进入「播放器不可用 → 放弃该章」，
